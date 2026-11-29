@@ -1,3 +1,4 @@
+
 import { sendVerificationEmail } from "../shared/services/email.service.js";
 
 async function main() {
@@ -7,10 +8,14 @@ async function main() {
     throw new Error("TEST_EMAIL_TO is required");
   }
 
+  // Token dummy hanya untuk menguji format link email.
+  // Token ini tidak bisa digunakan untuk verifikasi akun.
+  const dummyToken = "a".repeat(64);
+
   await sendVerificationEmail(
     recipient,
     "SESAJI Test User",
-    "test-verification-token-123456789",
+    dummyToken,
   );
 
   console.log("Verification email sent successfully!");

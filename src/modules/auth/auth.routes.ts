@@ -30,7 +30,6 @@ router.post(
 
 router.post(
   "/login",
-  loginLimiter,
   validate(loginSchema),
   authController.login,
 );

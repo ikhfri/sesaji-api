@@ -1,21 +1,52 @@
-services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: sesaji-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: sesaji
-    ports:
-      - "5432:5432"
-    volumes:
-      - sesaji_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d sesaji"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
-volumes:
-  sesaji_pgdata:
+services:
+  sesaji-api:
+    image: sesaji-api:latest
+    build:
+      context: .
+      target: runtime
+    container_name: sesaji-api
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    expose:
+      - "3000"
+    networks:
+      - proxy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.sesaji-api.rule=Host(`api-sesaji.titiknol.site`)
+      - traefik.http.routers.sesaji-api.entrypoints=websecure
+      - traefik.http.routers.sesaji-api.tls=true
+      - traefik.http.routers.sesaji-api.tls.certresolver=letsencrypt
+      - traefik.http.services.sesaji-api.loadbalancer.server.port=3000
+
+  sesaji-migrate:
+    image: sesaji-api-migration:latest
+    build:
+      context: .
+      target: migration
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+    profiles:
+      - migration
+
+networks:
+  proxy:
+    external: true

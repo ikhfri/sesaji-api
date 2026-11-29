@@ -1,6 +1,5 @@
 
 import { Router } from "express";
-import { z } from "zod";
 
 import * as foodListingsController from "./food-listings.controller.js";
 import {
@@ -46,7 +45,10 @@ function validateExploreQuery(
   next();
 }
 
-// Public endpoints
+// ==========================================
+// PUBLIC ENDPOINTS
+// ==========================================
+
 router.get(
   "/explore",
   validateExploreQuery,
@@ -58,20 +60,28 @@ router.get(
   foodListingsController.getFoodCategories,
 );
 
+// ==========================================
+// AUTHENTICATED DONOR ENDPOINTS
+// ==========================================
+
+// Letakkan /me sebelum /:id agar tidak tertangkap
+// sebagai parameter ID oleh Express.
+router.get(
+  "/me",
+  authenticate,
+  authorize("DONOR_INDIVIDUAL", "DONOR_BUSINESS"),
+  foodListingsController.getMyListings,
+);
+
+// Public listing detail
 router.get(
   "/:id",
   validateListingId,
   foodListingsController.getListingById,
 );
 
-// Authenticated donor endpoints
+// Authentication untuk seluruh endpoint mutasi
 router.use(authenticate);
-
-router.get(
-  "/me",
-  authorize("DONOR_INDIVIDUAL", "DONOR_BUSINESS"),
-  foodListingsController.getMyListings,
-);
 
 router.post(
   "/",
