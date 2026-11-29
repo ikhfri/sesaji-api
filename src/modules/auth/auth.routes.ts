@@ -23,7 +23,6 @@ const router = Router();
 
 router.post(
   "/register",
-  registerLimiter,
   validate(registerSchema),
   authController.register,
 );
