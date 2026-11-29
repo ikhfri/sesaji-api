@@ -1,5 +1,25 @@
 
 services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sesaji-postgres
+    restart: unless-stopped
+    env_file:
+      - .env.db
+    volumes:
+      - sesaji_pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    stop_grace_period: 1m
+
   sesaji-api:
     image: sesaji-api:latest
     build:
@@ -7,6 +27,7 @@ services:
       target: runtime
     container_name: sesaji-api
     restart: unless-stopped
+    init: true
     env_file:
       - .env.production
     environment:
@@ -14,8 +35,12 @@ services:
       PORT: 3000
     expose:
       - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - proxy
+      - backend
     healthcheck:
       test:
         - CMD
@@ -44,9 +69,22 @@ services:
       - .env.production
     environment:
       NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
     profiles:
       - migration
+
+volumes:
+  sesaji_pgdata:
+    name: sesaji_pgdata
 
 networks:
   proxy:
     external: true
+
+  backend:
+    name: sesaji-backend
+    internal: true
